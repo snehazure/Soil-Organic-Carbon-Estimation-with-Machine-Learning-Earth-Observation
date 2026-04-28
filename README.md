@@ -1,117 +1,97 @@
-# Soil Organic Carbon Prediction - Western Germany
-project on predicting soil organic carbon 
+# Soil Organic Carbon Estimation with Machine Learning and Earth Observation
 
-## Overview
+This repository contains a full workflow for estimating soil organic carbon (SOC) in western Germany from soil observations, climate reanalysis, terrain, and biomass data. The project starts from raw data downloads and ends with baseline and deep-learning experiments on a small SOC regression dataset.
 
-This project tests different ML approaches for predicting soil organic carbon (SOC) at 0-5cm depth in western Germany. The dataset is small (331 WoSIS samples from 2003-2013) with only 6 features: elevation, slope, aspect, temperature, precipitation, and above-ground biomass.
+## Project Summary
 
-**Current results:**
-- Random Forest: R² = 0.28 (baseline)
-- Simple Deep Learning: R² = 0.23 (underperforms)
-- Experimental CNN with pseudo-images: R² ≈ 0.29 (marginal improvement)
+- Study area: western Germany
+- Target: SOC at 0-5 cm depth
+- Label set: 331 WoSIS samples collected between 2003 and 2013
+- Main covariates: elevation, slope, aspect, temperature, precipitation, and above-ground biomass
 
-All models show limited performance due to small dataset and few features. 
-
-**Study Area:** Western Germany, 331 soil samples, SOC range 3.4-450 g/kg (mean: 40 g/kg)
+The project compares classical machine learning and several deep-learning variants. With only a few hundred samples, the strongest models remain the simplest ones, which makes the repository useful as a reproducible benchmark for small-data geospatial regression.
 
 ## Data Sources
 
-**WoSIS (World Soil Information Service)**
-- Downloaded from ISRIC REST API
-- Filtered for western Germany, 2003-2013, 0-5cm depth
-- 331 soil samples with measured SOC values
+- WoSIS: soil organic carbon measurements from ISRIC / WoSIS
+- ERA5: temperature and precipitation from the Copernicus Climate Data Store
+- DEM: terrain information used to derive elevation, slope, and aspect
+- ESA CCI biomass: above-ground biomass used as a covariate
+- SoilGrids utilities: helper scripts for downloading and testing SoilGrids-derived features
 
-**ERA5 Climate Data**
-- Temperature and precipitation from Copernicus Climate Data Store
-- Downloaded manually from CDS website 
-- Averaged ±1 year around sample date
-- 0.25° resolution (~25km)
+Processed inputs are stored under `data/processed/`. Raw data are not meant to be committed to Git.
 
-**SRTM Digital Elevation Model**
-- 90m DEM from CGIAR-CSI, resampled to 30m
-- Derived: elevation, slope, aspect
+## Repository Layout
 
-**ESA CCI Above-Ground Biomass**
-- 2007 biomass data (closest year to samples)
-- 1km resolution
-
-## Setup
-
-Requirements: Python 3.11+, 8GB RAM
-
-```bash
-git clone https://git.opendfki.de/ESA-Lab/thesis/soil-carbon-estimation.git
-cd soil-carbon-estimation
-python -m venv soilcarb
-soilcarb\Scripts\activate  # Windows
-pip install -r requirements.txt
 ```
-
-**Note:** Raw data files (>500MB) are not in the repo. You can either:
-1. Run notebooks 01-04
-2. Use the included final dataset: `data/processed/samples/samples_western_germany_complete.csv`
+notebooks/                 Jupyter notebooks for the full workflow
+data/
+  raw/                     Downloaded source data
+  processed/
+    samples/               Final labeled SOC table
+    covariates/            Feature tables and merged covariates
+models/                    Saved model artifacts
+results/                   Figures, CSV summaries, and exports
+scripts/                   Helper scripts and utilities
+requirements.txt           Python dependencies
+```
 
 ## Notebooks
 
-**Data pipeline (run in order):**
+The workflow is organized as follows:
 
-1. `01-download-wosis-western-germany.ipynb` - Download 331 WoSIS samples
-2. `02-add-era5.ipynb` - Add temperature and precipitation 
-3. `03-extract-dem-features.ipynb` - Extract elevation, slope, aspect from DEM
-4. `04-add-agb.ipynb` - Add above-ground biomass → Final dataset (331 × 6 features)
+1. `01-download-wosis-western-germany.ipynb` - download and clean WoSIS soil observations
+2. `02-add-era5.ipynb` - add climate features from ERA5
+3. `03-extract-dem-features.ipynb` - extract terrain covariates from DEM data
+4. `04-add-agb.ipynb` - add above-ground biomass
+5. `05-baseline-models.ipynb` - random forest and other classical baselines
+6. `06-simple-DL.ipynb` - simple PyTorch regression baseline
+7. `07-foundation-model-transfer-learning.ipynb` - experimental CNN-style feature handling
+8. `08-convlstm-spatiotemporal.ipynb` - spatiotemporal deep-learning experiment
+9. `09-lstm-temporal.ipynb` - temporal sequence baseline
+10. `10-ssl-masked-autoencoder.ipynb` - self-supervised masked autoencoder experiments
 
-**Modeling:**
+## Results at a Glance
 
-5. `05-baseline-models.ipynb` - Random Forest and XGBoost baselines. RF gets R² = 0.28 (best so far). Includes soil metrics like RPD and RPIQ.
+- Random Forest is the strongest classical baseline.
+- Simple deep-learning models are competitive but do not consistently beat the tree-based baseline.
+- More complex spatiotemporal and self-supervised variants are exploratory and useful for comparing representation-learning ideas on small geospatial tabular data.
 
-6. `06-torchgeo-semi-supervised.ipynb` - Simple 3-layer MLP using PyTorch. Gets R² = 0.23, underperforms RF. Shows deep learning needs more data.
+See the `results/` folder for generated figures, comparison tables, and exported artifacts when they are available locally.
 
-7. `07-foundation-model-transfer-learning.ipynb` - Experimental CNN approach. Converts tabular features to "pseudo-images" to test CNN architectures. Gets R² ≈ 0.29, marginal improvement. Note: This is not real transfer learning since we don't have actual satellite imagery - it's just testing if CNN structure helps with tabular data.
+## Setup
 
-## Project Structure
+Requirements: Python 3.11 or newer.
 
+```bash
+git clone <your-github-repo-url>
+cd soil-carbon-estimation
+python -m venv soilcarb
+soilcarb\Scripts\activate
+pip install -r requirements.txt
 ```
-notebooks/          - Jupyter notebooks (01-07)
-data/
-  raw/              - WoSIS, ERA5, DEM, biomass (not in git)
-  processed/samples/
-    samples_western_germany_complete.csv  - Final dataset (331 × 6)
-scripts/            - Utility scripts (mostly for SoilGrids)
-models/             - Trained PyTorch models (not in git)
-results/            - CSV results and figures
-```
 
-Main files:
-- `samples_western_germany_complete.csv` - Final dataset
-- `baseline_model_comparison.csv` - Model comparison results
-- `requirements.txt` - Python dependencies
+## How to Run
 
-## Running the Code
+If you already have the final processed dataset, start from the modeling notebooks:
 
-**Quick start (use preprocessed data):**
 ```python
 import pandas as pd
 df = pd.read_csv('data/processed/samples/samples_western_germany_complete.csv')
 ```
-Then run notebooks 05, 06, 07 for modeling.
 
-**Full pipeline**
-Run notebooks 01 → 02 → 03 → 04 → 05/06/07
+Recommended run order:
 
-## Key Findings
+1. Run notebooks 01-04 to rebuild the feature table from raw data.
+2. Run notebooks 05-10 to reproduce the baseline and deep-learning experiments.
+3. Inspect the outputs in `results/`.
 
-- Random Forest (R² = 0.28) is the best baseline
-- Simple deep learning (R² = 0.23) underperforms with this small dataset
-- Experimental CNN approach (R² ≈ 0.29) shows marginal improvement
-- Main limitation: Only 331 samples × 6 features is not enough
+## Dependencies
 
-## Requirements
+The project uses packages such as `pandas`, `xarray`, `rasterio`, `geopandas`, `scikit-learn`, `xgboost`, `torch`, `torchvision`, `torchgeo`, `matplotlib`, and `seaborn`. The full list is in `requirements.txt`.
 
-Main packages (see `requirements.txt` for full list):
-- pytorch, torchgeo, torchvision
-- scikit-learn, xgboost
-- xarray, rasterio, geopandas
-- matplotlib, seaborn
+## Notes
 
-Current status: Baseline models complete (Feb 2026)  
-Next: Multi-modal learning with Sentinel-2 imagery
+- Large raw datasets and environment folders are intentionally excluded from Git.
+- Some notebooks depend on external data services, so they may require API access or manual downloads.
+- The repository is most useful as a reproducible research workflow and a compact benchmark for SOC regression on small geospatial datasets.

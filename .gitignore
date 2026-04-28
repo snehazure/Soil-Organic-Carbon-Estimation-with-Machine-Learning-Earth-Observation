@@ -45,6 +45,7 @@ models/*.h5
 
 # Output files
 output/
+results/
 
 # External repositories
 SkySensePlusPlus/
